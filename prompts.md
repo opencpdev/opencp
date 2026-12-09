@@ -4674,3 +4674,88 @@ Two notes:
 - You're on branch `service-catalog`. That matches the plan: planning files go to a working branch, never to public `main` (Q-31).
 
 After the commit, please review TK-0001 and TK-1810 and mark them Done (RT-07, RT-08).
+
+---
+## Turn 45
+### Prompt
+i got error. do the commit for me with right file and proper, detailed git commit message in it. ok?
+
+(sent while I was working:)
+git commit -F /tmp/claude-5284287/-home-cpaladugu-opencp-dev-repos-opencp/e234f689-12bd-424b-97e1-17137c43be26/scratchpad/commit-msg.tx
+fatal: could not read log file '/tmp/claude-5284287/-home-cpaladugu-opencp-dev-repos-opencp/e234f689-12bd-424b-97e1-17137c43be26/scratchpad/commit-msg.tx': No such file or directory
+### Response
+I made the commit as you asked: **`93d0056`** on branch `service-catalog`. I did not push.
+
+**Why your command failed:** a typo in the file name. You typed `commit-msg.tx`; the file is `commit-msg.txt` (missing the final `t`).
+
+**What I did:**
+1. Read the PRD in full (Rule 4), then checked what was staged: all 44 files were already staged by your `git add -A`.
+2. Wrote a longer, detailed commit message. It covers what openCP is, the milestones, each file group (planning docs, product docs and tests, Claude tooling, archive), the check results, and refs `TK-1811`, `RT-06`.
+3. Re-ran both checks just before the commit: `docs.py check` OK, decisions test 7/7 pass.
+4. Committed. The working tree was clean afterwards.
+
+```
+93d0056  docs: add openCP v1 planning docs, task tracker and Claude tooling
+         44 files changed, 21497 insertions(+), 4 deletions(-)
+```
+
+**Things to know:**
+- **Author:** no git name or email is set on this machine, so I reused the author of your previous commit (`0c00e0b`). If you want a different author: `git commit --amend --reset-author --no-edit` after setting `git config user.name` and `user.email`.
+- **Trailer:** the message ends with a `Co-Authored-By: Claude` line and a session link. Remove them with `git commit --amend` if you don't want them.
+- **prompts.md:** this turn's log entry was written after the commit, so `prompts.md` now shows one new uncommitted change. That is expected.
+- **Not done:** the push. TK-1811 also needs `git push -u origin service-catalog`. That stays with you.
+- I recorded in memory that this was a one-off: I still commit only when you ask for a specific commit, and I never push.
+
+Next for you: push, then review TK-0001 and TK-1810 and mark them Done (RT-07, RT-08).
+
+---
+## Turn 46
+### Prompt
+why am i seeing prompts.md in status? I added it to the `.gitignore` file already, so, why am i seeing this in status still?
+
+```
+git status
+On branch service-catalog
+Your branch is ahead of 'origin/service-catalog' by 1 commit.
+  (use "git push" to publish your local commits)
+
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git restore <file>..." to discard changes in working directory)
+        modified:   prompts.md
+
+no changes added to commit (use "git add" and/or "git commit -a")
+```
+### Response
+**Short answer:** `.gitignore` only works for files git is **not already tracking**. `prompts.md` was committed before the ignore line existed, so git keeps tracking it and reports every change.
+
+```
+ c29a0f4  "draft files + claude's initial settings"   <- prompts.md committed (now tracked)
+ 0c00e0b  "add gitignore file"                        <- "prompts.md" added to .gitignore
+                                                         (too late: tracked files are never ignored)
+ 93d0056  my commit                                   <- prompts.md updated again
+ now      Turn 45 + this turn appended (Rule 1)       <- shows as "modified"
+```
+
+I checked: `prompts.md` is tracked (`git ls-files`), it is already on `origin/service-catalog`, and the ignore rule matches it but has no effect on a tracked file.
+
+The `modified` you see is the Turn 45 log entry I added after the commit. It will show again after every turn, because Rule 1 appends to this file each time.
+
+**Your options (I have not changed anything):**
+
+```
+ Option                         What you run                          Effect
+ -----------------------------  ------------------------------------  -------------------------------------------
+ A  Keep tracking it            remove the "prompts.md" line from      The log is pushed with the other planning
+    (recommended)               .gitignore; commit prompts.md when     files (matches PRD 12.1 / Q-31). It shows
+                                you commit other work                  as modified until you commit it.
+ B  Stop tracking it            git rm --cached prompts.md             File stays on your disk; git stops seeing
+                                git commit -m "stop tracking           changes. Old copies stay in history and on
+                                prompts.md"                            origin. PRD 12.1 would need a small update.
+ C  Hide changes on this        git update-index --skip-worktree       Only hides it on this machine; easy to
+    machine only                prompts.md                             forget. Not recommended.
+```
+
+**My recommendation: A.** The PRD (section 12.1, your answer to Q-31) says the planning files, `prompts.md` included, go on working branches and are removed before anything merges to public `main`. The `.gitignore` line contradicts that and only causes confusion.
+
+If you prefer B (keep the log only on your machine), tell me. Then I'll also update PRD 12.1 so the docs match.
