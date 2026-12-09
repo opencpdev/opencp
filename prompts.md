@@ -4759,3 +4759,60 @@ The `modified` you see is the Turn 45 log entry I added after the commit. It wil
 **My recommendation: A.** The PRD (section 12.1, your answer to Q-31) says the planning files, `prompts.md` included, go on working branches and are removed before anything merges to public `main`. The `.gitignore` line contradicts that and only causes confusion.
 
 If you prefer B (keep the log only on your machine), tell me. Then I'll also update PRD 12.1 so the docs match.
+
+---
+## Turn 47
+### Prompt
+I got this error. I don't want the remote branch content. i want my local to be pushed to remote with new fresh content, but i don't want to delete the remote branch. so, what to do?
+
+```
+cpaladugu@bhhc.com at vm-claude-devbox-sandbox in ~/opencp-dev-repos/opencp on service-catalog✔
+╰─± git push
+To https://github.com/opencpdev/opencp.git
+ ! [rejected]        service-catalog -> service-catalog (fetch first)
+error: failed to push some refs to 'https://github.com/opencpdev/opencp.git'
+hint: Updates were rejected because the remote contains work that you do not
+hint: have locally. This is usually caused by another repository pushing to
+hint: the same ref. If you want to integrate the remote changes, use
+hint: 'git pull' before pushing again.
+hint: See the 'Note about fast-forwards' in 'git push --help' for details.
+```
+
+no actions from you; just tell me what to do.
+### Response
+I took no git actions. Here is what to do.
+
+**Why it failed:** the remote `service-catalog` has commits that your local branch does not have. A normal push only adds commits on top, so git refuses to drop the remote ones.
+
+**What you want:** replace the remote branch's content with your local branch, but keep the branch itself. That is a **force push**. It moves the remote branch to your commit; it does not delete the branch.
+
+```
+ remote service-catalog:  A --- B --- X        (X = the remote commit(s) you don't want)
+ local  service-catalog:  A --- B --- 93d0056 --- 6d47177
+
+ after force push:
+ remote service-catalog:  A --- B --- 93d0056 --- 6d47177  (X is dropped from the branch)
+```
+
+**Run these 4 steps:**
+
+```
+# 1. Get the latest remote state (changes nothing in your files)
+git fetch origin
+
+# 2. Look at what you are about to throw away
+git log --oneline service-catalog..origin/service-catalog
+
+# 3. Optional but recommended: keep a local backup of the remote commits
+git branch backup/remote-service-catalog origin/service-catalog
+
+# 4. Replace the remote branch with your local one
+git push --force-with-lease origin service-catalog
+```
+
+Notes:
+- Use `--force-with-lease`, not plain `--force`. It only overwrites the remote if it still matches what you fetched in step 1, so you can't wipe out something someone pushed a second ago. Step 1 is required for it to work.
+- If step 2 shows commits you need, stop and tell me before step 4.
+- If step 4 fails with "protected branch" or "force push not allowed", a branch rule blocks force pushes on this branch. Then you must allow it in the repo settings, or push to a new branch name.
+- Afterwards, `git status` should say "up to date with 'origin/service-catalog'". You can delete the backup later with `git branch -D backup/remote-service-catalog`.
+- Your two local commits will be pushed: `93d0056` (planning docs) and `6d47177` (your prompts.md commit). Only this turn's log entry (Turn 47) is still uncommitted; it doesn't block the push.
