@@ -1,11 +1,19 @@
 {
+  "permissions": {
+    "deny": [
+      "Edit(donotuse-fable-draft-docs/**)",
+      "Write(donotuse-fable-draft-docs/**)",
+      "Edit(//home/cpaladugu/opencp-dev-repos/chirus-poc/**)",
+      "Write(//home/cpaladugu/opencp-dev-repos/chirus-poc/**)"
+    ]
+  },
   "hooks": {
     "SessionStart": [
       {
         "hooks": [
           {
             "type": "command",
-            "command": "echo '=== CLAUDE.md: re-injected at session start/resume/clear/compact. Follow it strictly. ==='; cat \"$CLAUDE_PROJECT_DIR/CLAUDE.md\""
+            "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/on-session-start.sh\""
           }
         ]
       }
@@ -15,7 +23,39 @@
         "hooks": [
           {
             "type": "command",
-            "command": "echo '=== CLAUDE.md: re-injected on this prompt. Follow it strictly, including the prompts.md log and diagram rules. ==='; cat \"$CLAUDE_PROJECT_DIR/CLAUDE.md\""
+            "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/on-prompt.sh\""
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/prd-gate.sh\" check"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Read",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/prd-gate.sh\" mark-read"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/check-prompts-log.sh\" check"
           }
         ]
       }

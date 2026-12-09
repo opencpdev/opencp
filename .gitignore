@@ -1,1 +1,4 @@
 prompts.md
+.claude/.prompts-log-baseline
+.claude/.state/
+.claude/.lane
